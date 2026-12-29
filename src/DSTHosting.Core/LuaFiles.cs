@@ -97,7 +97,7 @@ public static class LuaFiles
         if (!string.IsNullOrWhiteSpace(seed))
             sb.Append($"\tseed = {Quote(seed.Trim())},\n");
         sb.Append("\toverrides = {\n");
-        AppendOverrideEntries(sb, overrides);
+        AppendOverrideEntries(sb, preset, overrides);
         sb.Append("\t},\n");
         sb.Append("}\n");
         return sb.ToString();
@@ -110,7 +110,7 @@ public static class LuaFiles
         // DST's shardindex.lua asserts id/name/desc/location/overrides exist in
         // leveldataoverride.lua. Missing fields crash the shard on startup and
         // make systemd restart it in a loop.
-        var location = preset.Contains("CAVE", StringComparison.OrdinalIgnoreCase) ? "cave" : "forest";
+        var location = IsCavePreset(preset) ? "cave" : "forest";
         var (name, desc) = preset switch
         {
             "SURVIVAL_TOGETHER_CLASSIC" => ("Classic", "The classic Don't Starve Together experience."),
@@ -135,7 +135,7 @@ public static class LuaFiles
         sb.Append($"\tworldgen_name = {Quote(name)},\n");
         sb.Append($"\tworldgen_desc = {Quote(desc)},\n");
         sb.Append("\toverrides = {\n");
-        AppendOverrideEntries(sb, overrides);
+        AppendOverrideEntries(sb, preset, overrides);
         sb.Append("\t},\n");
         sb.Append("}\n");
         return sb.ToString();
@@ -152,9 +152,28 @@ public static class LuaFiles
         return hasId && hasName && hasDesc && hasLocation && hasOverrides;
     }
 
-    private static void AppendOverrideEntries(StringBuilder sb, IDictionary<string, string>? overrides)
+    private static bool IsCavePreset(string preset) =>
+        preset.Contains("CAVE", StringComparison.OrdinalIgnoreCase);
+
+    // DST treats task_set/start_location as raw identifiers, not "default = location default".
+    // The hosting schema stores the forest identifiers ("default", "classic", "plus",
+    // "darkness") for both worlds; in a caves leveldataoverride they make the caves shard
+    // generate the forest taskset (and start in the forest Clearing), which fails the
+    // required-prefab check and loops worldgen at 100% CPU. Drop those forest-only values
+    // so DST applies the cave location defaults (cave_default / caves).
+    private static bool IsForestOnlyLocationIdentifier(string key, string value)
+    {
+        if (key.Equals("task_set", StringComparison.OrdinalIgnoreCase))
+            return value.Equals("default", StringComparison.OrdinalIgnoreCase) || value.Equals("classic", StringComparison.OrdinalIgnoreCase);
+        if (key.Equals("start_location", StringComparison.OrdinalIgnoreCase))
+            return value.Equals("default", StringComparison.OrdinalIgnoreCase) || value.Equals("plus", StringComparison.OrdinalIgnoreCase) || value.Equals("darkness", StringComparison.OrdinalIgnoreCase);
+        return false;
+    }
+
+    private static void AppendOverrideEntries(StringBuilder sb, string preset, IDictionary<string, string>? overrides)
     {
         if (overrides == null) return;
+        var isCave = IsCavePreset(preset);
         foreach (var kv in overrides.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
         {
             if (string.IsNullOrWhiteSpace(kv.Key)) continue;
@@ -162,6 +181,7 @@ public static class LuaFiles
             var value = kv.Value ?? string.Empty;
             if (value.Length > 256 || value.Contains('\0'))
                 throw new ArgumentException($"Invalid override value for {kv.Key}.");
+            if (isCave && IsForestOnlyLocationIdentifier(kv.Key, value)) continue;
             sb.Append($"\t\t[{Quote(kv.Key)}] = {FormatLuaValue(value)},\n");
         }
     }

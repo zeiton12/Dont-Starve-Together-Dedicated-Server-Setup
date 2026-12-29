@@ -46,6 +46,40 @@ public class HostingTests
     }
 
     [Fact]
+    public void LuaFiles_CaveOverrides_DropForestTaskSetAndStartLocation()
+    {
+        var forestDefaults = new Dictionary<string, string>
+        {
+            ["task_set"] = "default",
+            ["start_location"] = "default",
+            ["world_size"] = "small"
+        };
+
+        var level = LuaFiles.BuildLevelDataOverride("DST_CAVE", forestDefaults);
+        Assert.Contains("location = \"cave\"", level);
+        Assert.Contains("[\"world_size\"] = \"small\"", level);
+        Assert.DoesNotContain("task_set", level);
+        Assert.DoesNotContain("start_location", level);
+
+        var worldgen = LuaFiles.BuildWorldGenOverride("DST_CAVE", null, forestDefaults);
+        Assert.Contains("[\"world_size\"] = \"small\"", worldgen);
+        Assert.DoesNotContain("task_set", worldgen);
+        Assert.DoesNotContain("start_location", worldgen);
+
+        var forest = LuaFiles.BuildLevelDataOverride("SURVIVAL_TOGETHER", forestDefaults);
+        Assert.Contains("[\"task_set\"] = \"default\"", forest);
+        Assert.Contains("[\"start_location\"] = \"default\"", forest);
+
+        var cave = LuaFiles.BuildLevelDataOverride("DST_CAVE", new Dictionary<string, string>
+        {
+            ["task_set"] = "cave_default",
+            ["start_location"] = "caves"
+        });
+        Assert.Contains("[\"task_set\"] = \"cave_default\"", cave);
+        Assert.Contains("[\"start_location\"] = \"caves\"", cave);
+    }
+
+    [Fact]
     public void ModInfoParser_ReadsOptionsAndOverrides()
     {
         var modinfo = """

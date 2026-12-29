@@ -245,8 +245,7 @@
       "group": "World",
       "category": "worldgen",
       "worlds": [
-        "forest",
-        "cave"
+        "forest"
       ],
       "default": "default",
       "choices": [
@@ -263,13 +262,30 @@
       "group_order": 2
     },
     {
+      "key": "task_set",
+      "label": "Biomes",
+      "group": "World",
+      "category": "worldgen",
+      "worlds": [
+        "cave"
+      ],
+      "default": "cave_default",
+      "choices": [
+        {
+          "value": "cave_default",
+          "label": "Default"
+        }
+      ],
+      "help": null,
+      "group_order": 2
+    },
+    {
       "key": "start_location",
       "label": "Spawn Area",
       "group": "World",
       "category": "worldgen",
       "worlds": [
-        "forest",
-        "cave"
+        "forest"
       ],
       "default": "default",
       "choices": [
@@ -284,6 +300,24 @@
         {
           "value": "darkness",
           "label": "Lights Out"
+        }
+      ],
+      "help": null,
+      "group_order": 2
+    },
+    {
+      "key": "start_location",
+      "label": "Spawn Area",
+      "group": "World",
+      "category": "worldgen",
+      "worlds": [
+        "cave"
+      ],
+      "default": "caves",
+      "choices": [
+        {
+          "value": "caves",
+          "label": "Default"
         }
       ],
       "help": null,
